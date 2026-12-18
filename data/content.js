@@ -152,60 +152,70 @@ window.PROJECTS = [
   {
     id: "solar",
     tab: "Solar Car Telemetry",
-    tabNote: "Telemetry and RF hardware",
+    tabNote: "Radio link and ground station",
     title: "Solar Car Telemetry and RF",
     role: "Telemetry sub-lead, RF and BMS engineer",
     org: "MSU Solar Car Club",
     period: "Jan 2025 to present",
     summary:
-      "Telemetry and radio systems for Michigan State's solar car: battery-management firmware, an onboard telemetry computer, a ground-station dashboard, and a transmitter and receiver being designed in-house.",
+      "The radio link and ground station that let the chase vehicle watch Michigan State's solar car live: a Raspberry Pi relay and RFD900X radio on the car, and a Python ground station that decodes, checks, displays and logs every packet.",
     built: [
+      "Wrote the ground station (server.py): reads the RFD900X modem over serial at 57,600 baud, finds 30-byte frames by their 0xA55A header, verifies a checksum, and uses sequence numbers to count lost packets and live link quality.",
+      "Built the live dashboard (Flask + server-sent events): speed, battery voltage and current, power, motor RPM, temperature, fault codes, threshold alerts and session peaks, with a CSV log of every packet.",
+      "Ran a 69-minute bench test through the radio link: 19,276 packets at about 5 per second, 99.4% delivered, with a single 285-second dropout.",
+      "Traced a 4,072 mph reading in the logs to the speed field sending 0xFFFF (\"not available\") while stopped: 65,535 x 0.1 km/h = 4,072 mph.",
       "Developed CEPS firmware in C++ for the battery management system's microcontrollers.",
-      "Designed the telemetry system on a Raspberry Pi Zero 2W with a LilyGo T-Beam and a Waveshare SX1302 LoRaWAN HAT, interfaced with the vehicle control unit.",
-      "Own the ground-station dashboard that displays the telemetry.",
-      "Designing the team's own transmitter and receiver for its communications system in Altium Designer, Keysight ADS and Ansys HFSS.",
+      "In progress: the team's own 915 MHz transmitter and receiver board, designed in Altium Designer, Keysight ADS and Ansys HFSS.",
     ],
-    stack: [
-      "C++",
-      "Raspberry Pi Zero 2W",
-      "LilyGo T-Beam",
-      "SX1302 LoRaWAN HAT",
-      "Altium Designer",
-      "Keysight ADS",
-      "Ansys HFSS",
-    ],
+    stack: ["Python", "Flask", "pySerial", "RFD900X", "Raspberry Pi Zero 2W", "C++", "Altium Designer", "Keysight ADS", "Ansys HFSS"],
     links: [],
     figure: {
       kind: "flow",
-      caption: "Simplified system overview. The dashed line is the wireless link.",
+      caption: "Data path from the car to the chase vehicle. The dashed line is the radio link.",
       stages: [
         {
           label: "On the car",
           lanes: [
             {
-              title: "Telemetry",
               items: [
-                { t: "Vehicle control unit", s: "VCU" },
-                { link: "interface" },
-                { t: "Raspberry Pi Zero 2W", s: "T-Beam, SX1302 LoRaWAN HAT" },
+                { t: "Vehicle control unit", s: "speed, battery, motor, faults" },
+                { link: "" },
+                { t: "Raspberry Pi Zero 2W", s: "relay: packs 30-byte frames" },
+                { link: "serial" },
+                { t: "RFD900X radio", s: "air side" },
               ],
-            },
-            {
-              title: "Battery management",
-              items: [{ t: "BMS microcontrollers", s: "CEPS firmware, C++" }],
             },
           ],
         },
-        { bridge: "Radio link" },
+        { bridge: "RFD900X\nradio link" },
         {
-          label: "Ground station",
-          lanes: [{ items: [{ t: "Dashboard", s: "telemetry display" }] }],
+          label: "Chase vehicle",
+          lanes: [
+            {
+              items: [
+                { t: "RFD900X radio", s: "USB, 57,600 baud" },
+                { link: "" },
+                { t: "server.py", s: "decode, checksum, loss count, CSV log" },
+                { link: "server-sent events" },
+                { t: "Browser dashboard", s: "live values and alerts" },
+              ],
+            },
+          ],
         },
       ],
     },
-    media: [],
-    code: [],
+    media: [
+      { type: "image", src: "media/solar-telemetry-log.png", alt: "Speed, battery and packet timing over a 69-minute bench test", caption: "From the ground-station log: 19,276 packets over 69 minutes, 99.4% delivered" },
+      { type: "image", src: "media/solar-radio-bench.jpg", alt: "Raspberry Pi Zero and RFD900X radio on the bench next to the dashboard", caption: "Bench setup: Pi Zero 2W relay and RFD900X radio, with the dashboard receiving" },
+      { type: "image", src: "media/solar-dashboard.jpg", alt: "Ground-station dashboard", caption: "Live dashboard. The 4,072 mph peak is the 0xFFFF 'not available' value" },
+      { type: "image", src: "media/solar-driver-display.jpg", alt: "Driver display on the bench", caption: "Driver display reading the same bench session" },
+    ],
+    code: [
+      { file: "server.py", lang: "python", src: "media/solar-server.py", note: "Ground station: serial, decoding, SSE, CSV log" },
+      { file: "dashboard.html", lang: "js", src: "media/solar-dashboard.html", note: "Live dashboard page" },
+    ],
   },
+
 
   {
     id: "mapping",
