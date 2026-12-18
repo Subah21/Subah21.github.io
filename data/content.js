@@ -2,7 +2,7 @@
 window.SITE = {
   name: "Sabah Al-Haidari",
   headline: ["Sabah", "Al-Haidari"],          // the two lines of the big title
-  intro:     "Electrical and computer engineering student at Michigan State, working on RF & Communication systems, FPGA signal processing and software-defined radio.",,
+  intro: "Electrical and computer engineering student at Michigan State, working on RF & Communication systems, FPGA signal processing and software-defined radio.",
 
   school: {
     name: "Michigan State University",
