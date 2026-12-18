@@ -218,7 +218,8 @@
     var g = el("div", { class: "view gallery" });
     p.media.forEach(function (m) {
       var body;
-      if (m.type === "video") body = el("video", { src: m.src, poster: m.poster, controls: "", preload: "metadata", playsinline: "" });
+      if (m.type === "audio") body = el("audio", { src: m.src, controls: "", preload: "metadata" });
+      else if (m.type === "video") body = el("video", { src: m.src, poster: m.poster, controls: "", preload: "metadata", playsinline: "" });
       else if (m.type === "youtube") body = el("div", { class: "yt" }, [el("iframe", {
         src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.id), title: m.title || m.caption || "Video",
         loading: "lazy", allow: "accelerometer; encrypted-media; picture-in-picture", allowfullscreen: "" })]);
@@ -252,7 +253,7 @@
     var pre = el("pre", { class: "src", tabindex: "0" }), c = el("code");
     pre.appendChild(c); box.appendChild(pre);
 
-    function show(txt) { c.innerHTML = highlight(txt, f.lang); }
+    function show(txt) { c.innerHTML = highlight(txt.replace(/\r\n?/g, "\n"), f.lang); }
     if (f.text != null) show(f.text);
     else if (cache[f.src]) show(cache[f.src]);
     else {

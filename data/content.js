@@ -260,8 +260,11 @@ window.PROJECTS = [
       { type: "image", src: "media/rrc-filter.png", alt: "Root-raised-cosine filter taps", caption: "61-tap root-raised-cosine pulse-shaping filter" },
       { type: "image", src: "media/two-ray-channel-response.png", alt: "Two-ray channel response", caption: "Sampled effective impulse response of the two-ray channel" },
       { type: "image", src: "media/ideal-channel-response.png", alt: "Ideal channel response", caption: "Sampled effective impulse response of the ideal channel" },
+      { type: "audio", src: "media/song.mp3", caption: "Input audio sent through the link (5.7 s clip)" },
     ],
-    code: [],
+    code: [
+      { file: "DFT_SP_OFDM.m", lang: "matlab", src: "media/DFT_SP_OFDM.m", note: "Full TX/channel/RX chain, BER and MSE sweep" },
+    ],
   },
 
   {
