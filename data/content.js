@@ -9,7 +9,7 @@ window.SITE = {
   name: "Sabah Al-Haidari",
   headline: ["Sabah", "Al-Haidari"],          // the two lines of the big title
   intro:
-    "I build radio systems from the RF front end to the processor that interprets them: software-defined radio, FPGA signal processing and edge AI.",
+    "",
 
   school: {
     name: "Michigan State University",
