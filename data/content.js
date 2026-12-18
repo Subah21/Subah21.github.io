@@ -1,15 +1,8 @@
-/* ==========================================================================
-   EDIT THIS FILE to change what the site says. Nothing else needs touching
-   to add a project, a photo, a video or a code file. See README.md.
-
-   Fields left empty ("" or []) are simply hidden on the page.
-   ========================================================================== */
 
 window.SITE = {
   name: "Sabah Al-Haidari",
   headline: ["Sabah", "Al-Haidari"],          // the two lines of the big title
-  intro:
-    "",
+  intro: "",
 
   school: {
     name: "Michigan State University",
