@@ -67,62 +67,59 @@ window.PROJECTS = [
     tabNote: "FPGA, SDR and edge AI",
     title: "Autonomous Signal Intelligence Drone",
     role: "Individual project",
-    period: "May 2025 to Aug 2026",
+    period: "May 2025 to present",
+    status: "In progress",
     summary:
-      "An autonomous drone that detects objects onboard and sends encrypted telemetry to a ground station, where an FPGA and a software-defined radio analyze the RF spectrum.",
+      "An autonomous drone with onboard object detection and an encrypted telemetry link, paired with a ground station where an FPGA and a software-defined radio analyze the RF spectrum. The FPGA signal chain is built and verified on hardware; the airframe is in progress.",
     built: [
-      "Object detection with YOLOv8 running onboard on a Hailo AI accelerator (26 TOPS) paired with a Raspberry Pi.",
-      "Flight control on a Pixhawk running ArduPilot, commanded over MAVLink.",
-      "An AES-256 encrypted LoRa link at 868 MHz carrying telemetry from the drone to the ground station.",
-      "A ground-station FPGA pipeline in Verilog on a Nexys A7-100T (Artix-7): an FIR band-pass filter and a 256-point FFT for real-time RF spectrum analysis.",
-      "A HackRF One with GNU Radio for signal capture, demodulation and live classification, alongside the FPGA pipeline.",
+      "Built a ground-station signal chain in Verilog on a Nexys A7-100T (Artix-7): two DDS tone generators, a 63-tap FIR band-pass filter, and a UART link streaming results to a live Python display.",
+      "Designed the FIR as a serial multiply-accumulate in Q1.15 fixed point, so one DSP slice does all 63 multiplies per sample instead of 63 parallel multipliers.",
+      "Verified it bit-exact against a Python model in simulation (all 1000 outputs match), then measured about 83 dB rejection of an out-of-band 400 kHz tone on the board, matching simulation.",
+      "In progress: onboard YOLOv8 detection on a Hailo accelerator with a Raspberry Pi, Pixhawk flight control over MAVLink, an AES-256 encrypted LoRa telemetry link, and HackRF One / GNU Radio capture on the ground.",
     ],
-    stack: ["Python", "Verilog", "Vivado", "ArduPilot", "GNU Radio", "Raspberry Pi OS"],
+    stack: ["Verilog", "Vivado", "Nexys A7 (Artix-7)", "Python", "NumPy / SciPy", "GNU Radio", "ArduPilot"],
     links: [],
     figure: {
       kind: "flow",
-      caption: "System overview. The dashed line is the wireless link.",
+      caption: "FPGA signal chain running on the Nexys A7 today.",
       stages: [
         {
-          label: "On the drone",
+          label: "Inside the FPGA",
           lanes: [
             {
               items: [
-                { t: "Pixhawk", s: "ArduPilot flight control" },
-                { link: "MAVLink" },
-                { t: "Raspberry Pi with Hailo", s: "YOLOv8 object detection" },
+                { t: "DDS tone generators", s: "150 kHz (SW0) + 400 kHz (SW1)" },
+                { link: "1 MHz samples" },
+                { t: "63-tap FIR band-pass", s: "serial MAC, 1 DSP slice" },
+                { link: "" },
+                { t: "Capture buffer", s: "1024 input/output pairs" },
               ],
             },
           ],
         },
-        { bridge: "LoRa, 868 MHz\nAES-256" },
+        { bridge: "UART\n115200 baud" },
         {
-          label: "Ground station",
-          lanes: [
-            {
-              title: "FPGA, Nexys A7-100T",
-              items: [
-                { t: "FIR band-pass filter", s: "Verilog" },
-                { link: "" },
-                { t: "256-point FFT", s: "Verilog" },
-              ],
-            },
-            {
-              title: "SDR, HackRF One",
-              items: [
-                { t: "Capture", s: "HackRF One" },
-                { link: "" },
-                { t: "Demodulation", s: "GNU Radio" },
-                { link: "" },
-                { t: "Classification", s: "live" },
-              ],
-            },
-          ],
+          label: "PC",
+          lanes: [{ items: [{ t: "live_plot.py", s: "time + frequency plots" }] }],
         },
       ],
     },
-    media: [],
-    code: [],
+    media: [
+      { type: "image", src: "media/drone/fpga-live-plot.png", alt: "Live plot of FPGA filter input and output", caption: "Running on the Nexys A7: 150 kHz passes, the 400 kHz tone drops from about -9 dB to -92 dB" },
+      { type: "image", src: "media/drone/fir-simulation.png", alt: "FIR filter simulation results", caption: "Vivado simulation compared with the Python model, before going on the board" },
+    ],
+    code: [
+      { file: "fir_serial.v",     lang: "verilog", src: "media/drone/code/fir_serial.v",     note: "63-tap FIR, one multiplier" },
+      { file: "fpga_top.v",       lang: "verilog", src: "media/drone/code/fpga_top.v",       note: "Top level: tones, filter, capture, UART" },
+      { file: "dds.v",            lang: "verilog", src: "media/drone/code/dds.v",            note: "DDS tone generator" },
+      { file: "uart_tx.v",        lang: "verilog", src: "media/drone/code/uart_tx.v",        note: "UART transmitter" },
+      { file: "tb_fir.v",         lang: "verilog", src: "media/drone/code/tb_fir.v",         note: "Self-checking testbench" },
+      { file: "nexys_a7.xdc",     lang: "text",    src: "media/drone/code/nexys_a7.xdc",     note: "Pin constraints" },
+      { file: "make_fir_files.py",lang: "python",  src: "media/drone/code/make_fir_files.py",note: "Coefficients and golden model" },
+      { file: "make_sine_lut.py", lang: "python",  src: "media/drone/code/make_sine_lut.py", note: "Sine table for the DDS" },
+      { file: "live_plot.py",     lang: "python",  src: "media/drone/code/live_plot.py",     note: "Reads the board, plots live" },
+      { file: "plot_results.py",  lang: "python",  src: "media/drone/code/plot_results.py",  note: "Plots simulation output" },
+    ],
   },
 
   {
@@ -231,6 +228,70 @@ window.PROJECTS = [
     ],
     links: [],
     media: [],
+    code: [],
+  },
+
+    {
+    id: "dfts-ofdm",
+    tab: "DFT-s-OFDM Audio Link",
+    tabNote: "Coded OFDM in MATLAB",
+    title: "Interleaved DFT-s-OFDM for Digital Audio",
+    role: "Course project",
+    org: "ECE 869 Wireless Communications, Michigan State University",
+    period: "Fall 2026",
+    summary:
+      "An end-to-end coded digital audio link in MATLAB, comparing conventional OFDM with interleaved DFT-spread OFDM over an ideal channel and a frequency-selective two-ray channel.",
+    built: [
+      "Transmitter: 16-bit audio to bits, rate-3/4 IEEE 802.11 LDPC coding (486 to 648 bits), Gray-coded 16-QAM, 1024-point IFFT, cyclic prefix and root-raised-cosine pulse shaping.",
+      "Interleaved DFT-s-OFDM (IFDMA): an energy-normalized DFT before mapping onto 512 uniformly spaced subcarriers.",
+      "Receiver: matched filtering, frequency-domain equalization, soft LLR demapping and LDPC decoding back to playable audio.",
+      "Cut mean PAPR of complete blocks from 15.02 dB to 2.20 dB, and the maximum from 30.10 dB to 5.31 dB.",
+      "In the two-ray channel, DFT-s-OFDM reached BER below 1e-4 at 10.5 dB Eb/N0, versus 15 dB for conventional OFDM.",
+    ],
+    stack: ["MATLAB", "OFDM", "DFT-s-OFDM / IFDMA", "LDPC", "16-QAM", "Frequency-domain equalization"],
+    links: [
+      { label: "Full report (PDF)", href: "media/dfts-ofdm/dfts-ofdm-report.pdf" },
+    ],
+    media: [
+      { type: "image", src: "media/dfts-ofdm/ber-dfts-ofdm.png", alt: "BER of interleaved DFT-s-OFDM", caption: "Decoded BER, interleaved DFT-s-OFDM: ideal vs two-ray channel" },
+      { type: "image", src: "media/dfts-ofdm/ber-ofdm.png", alt: "BER of conventional OFDM", caption: "Decoded BER, conventional OFDM: ideal vs two-ray channel" },
+      { type: "image", src: "media/dfts-ofdm/mse-dfts-ofdm.png", alt: "MSE of DFT-s-OFDM", caption: "Symbol-level MSE, DFT-s-OFDM" },
+      { type: "image", src: "media/dfts-ofdm/mse-ofdm.png", alt: "MSE of OFDM", caption: "Symbol-level MSE, OFDM" },
+      { type: "image", src: "media/dfts-ofdm/rrc-filter.png", alt: "Root-raised-cosine filter taps", caption: "61-tap root-raised-cosine pulse-shaping filter" },
+      { type: "image", src: "media/dfts-ofdm/two-ray-channel-response.png", alt: "Two-ray channel response", caption: "Sampled effective impulse response of the two-ray channel" },
+      { type: "image", src: "media/dfts-ofdm/ideal-channel-response.png", alt: "Ideal channel response", caption: "Sampled effective impulse response of the ideal channel" },
+    ],
+    code: [],
+  },
+
+  {
+    id: "antenna",
+    tab: "Two-Strip Monopole Antenna",
+    tabNote: "HFSS, fabrication, VNA",
+    title: "Broadband Low-Profile Two-Strip Monopole Antenna",
+    role: "Course project",
+    org: "ECE 405 Antenna Theory and Design, Michigan State University",
+    period: "Fall 2026",
+    summary:
+      "Designed, simulated, fabricated and measured a printed two-strip monopole (folded T-strip plus S-strip) based on an IEEE ISAPE design, adapted to a different substrate and a 7000 mm² board limit.",
+    built: [
+      "Modeled the antenna in Ansys HFSS on Rogers RO4350 (εr about 3.66, 1.524 mm), and tuned the T-strip crossbars and overlapping two-strip line to control matching.",
+      "Fabricated the antenna and measured S11 on a vector network analyzer: minimum -27.87 dB at 3.235 GHz.",
+      "Measured VSWR < 2 bandwidth of 545 MHz (2.82 to 3.37 GHz), a 17.6% fractional bandwidth centred at 3.09 GHz.",
+      "Measured vertical and horizontal radiation patterns at 3 GHz in an anechoic chamber.",
+    ],
+    stack: ["Ansys HFSS", "Vector network analyzer", "Anechoic chamber", "Rogers RO4350", "Python"],
+    links: [
+      { label: "Full report (PDF)", href: "media/antenna/two-strip-monopole-report.pdf" },
+    ],
+    media: [
+      { type: "image", src: "media/antenna/measured-s11.png", alt: "Measured S11 of the antenna", caption: "Measured S11: VSWR < 2 from 2.82 to 3.37 GHz" },
+      { type: "image", src: "media/antenna/antenna-front.jpg", alt: "Front of the fabricated antenna", caption: "Fabricated antenna, front: folded T-strip and microstrip feed" },
+      { type: "image", src: "media/antenna/antenna-back.jpg", alt: "Back of the fabricated antenna", caption: "Back: S-strip and ground plane" },
+      { type: "image", src: "media/antenna/pattern-vertical-3ghz.png", alt: "Vertical radiation pattern at 3 GHz", caption: "Measured vertical pattern at 3 GHz" },
+      { type: "image", src: "media/antenna/pattern-horizontal-3ghz.png", alt: "Horizontal radiation pattern at 3 GHz", caption: "Measured horizontal pattern at 3 GHz" },
+      { type: "image", src: "media/antenna/hfss-s11-preliminary.png", alt: "Preliminary HFSS S11", caption: "Preliminary HFSS S11, before later geometry changes" },
+    ],
     code: [],
   },
 ];
