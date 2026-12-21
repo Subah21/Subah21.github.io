@@ -1,12 +1,9 @@
-# live_plot.py: shows the FPGA filter's input and output live on your PC.
-# 1. pip install pyserial numpy matplotlib
-# 2. Set PORT below to your board's COM port (Device Manager > Ports)
-# 3. python live_plot.py     (close the window to stop)
+# live_plot.py which shows the FPGA filter's input and output live on your PC.
 import numpy as np
 import serial
 import matplotlib.pyplot as plt
 
-PORT = "COM4"          # <-- change this to your port
+PORT = "COM4"          # CHANGE THIS TO WHAT APPEARS AS YOUR PORT CONNECTION OF FPGA
 BAUD = 115200          # must match CLKS_PER_BIT in fpga_top.v (868 = 115200)
 N = 1024               # samples per frame (CAPTURE_LEN in fpga_top.v)
 FS = 1_000_000         # sample rate
@@ -19,7 +16,7 @@ def find_header(stream):
     while True:
         b = stream.read(1)
         if not b:
-            return False             # nothing arriving
+            return False            
         if prev + b == HEADER:
             return True
         prev = b

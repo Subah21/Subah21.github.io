@@ -1,16 +1,16 @@
-# Step 2 of the FIR project: turn the filter weights into whole numbers for the
+# Step 2 of the FIR project where it turns the filter weights into whole numbers for the
 # FPGA, and create a test signal plus the exact answers the hardware should give.
 import numpy as np
 from scipy import signal
 
-fs = 1_000_000          # sample rate: 1 million samples per second
+fs = 1_000_000          # sample rate = 1 million samples per second
 num_taps = 63           # number of weights (taps)
 band = [100_000, 200_000]
 
-# 1. Design the weights, exactly like design_fir.py
+# First, we design the weights, exactly like design_fir.py
 weights = signal.firwin(num_taps, band, pass_zero=False, fs=fs)
 
-# 2. Convert to Q1.15 whole numbers: multiply by 2^15 = 32768 and round
+# Second, we convert to Q1.15 whole numbers and then multiply by 2^15 = 32768 and round
 SCALE = 2 ** 15
 coefs = np.round(weights * SCALE).astype(np.int64)
 
@@ -22,14 +22,14 @@ def write_mem(filename, values):
 
 write_mem("fir_coefs.mem", coefs)
 
-# 3. Test signal: 150 kHz (inside the band) plus 400 kHz (outside it)
+# Third, we test the signal: 150 kHz (inside the band) plus 400 kHz (outside it)
 num_samples = 1000
 t = np.arange(num_samples) / fs
 x = 0.4 * np.sin(2 * np.pi * 150_000 * t) + 0.4 * np.sin(2 * np.pi * 400_000 * t)
 x_int = np.round(x * SCALE).astype(np.int64)
 write_mem("input.mem", x_int)
 
-# 4. Answer key: do the exact integer math the Verilog will do
+# This is the "Answer key" to confirm my verilog is correct. (do the exact integer math the Verilog will do)
 y_int = []
 for n in range(num_samples):
     acc = 0

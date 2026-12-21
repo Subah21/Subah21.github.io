@@ -1,4 +1,4 @@
-// fpga_top.v: the whole design that goes on the Nexys A7
+// this is where the whole design that goes on the Nexys A7
 //   tone generators -> FIR filter -> capture 1024 samples -> send to PC over USB
 module fpga_top #(
     parameter CLKS_PER_SAMPLE = 100,     // 100 MHz / 100 = 1 MHz sample rate
@@ -13,7 +13,7 @@ module fpga_top #(
 );
     wire clk = CLK100MHZ;
 
-    // ---------- reset and switches, synchronized to the clock ----------
+    // reset and switches, synchronized to the clock 
     // Buttons and switches change at random times; passing them through two
     // flip-flops stops the design from seeing a half-changed value.
     reg [1:0] rst_sync = 2'b11;
@@ -23,23 +23,23 @@ module fpga_top #(
     reg [1:0] sw_a = 2'b00, sw = 2'b00;
     always @(posedge clk) begin sw_a <= SW; sw <= sw_a; end
 
-    // ---------- 1 MHz sample tick ----------
+    // the 1 MHz sample tick
     reg [$clog2(CLKS_PER_SAMPLE)-1:0] div = 0;
     reg tick = 1'b0, tick_d = 1'b0;
     always @(posedge clk) begin
         tick   <= (div == CLKS_PER_SAMPLE - 1);
         div    <= (div == CLKS_PER_SAMPLE - 1) ? 0 : div + 1'b1;
-        tick_d <= tick;                  // one clock later, the new tone samples are ready
+        tick_d <= tick;                                             // one clock later, the new tone samples are ready
     end
 
-    // ---------- two tone generators ----------
+    // two tone generators
     wire signed [15:0] tone_150k, tone_400k;
     dds #(.PHASE_INC(32'd644245094))  gen150 (.clk(clk), .tick(tick), .sample(tone_150k));
     dds #(.PHASE_INC(32'd1717986918)) gen400 (.clk(clk), .tick(tick), .sample(tone_400k));
 
     wire signed [15:0] x = (sw[0] ? tone_150k : 16'sd0) + (sw[1] ? tone_400k : 16'sd0);
 
-    // ---------- the FIR filter from step 1 ----------
+    // the FIR filter from step 1 
     wire               y_valid;
     wire signed [15:0] y;
     fir_serial filter (
@@ -48,7 +48,7 @@ module fpga_top #(
         .out_valid(y_valid), .out_data(y)
     );
 
-    // ---------- capture 1024 (input, output) pairs ----------
+    // it captures the 1024 (input, output) pairs
     localparam AW    = $clog2(CAPTURE_LEN);
     localparam TOTAL = 2 + 4 * CAPTURE_LEN;     // 2 header bytes + 4 bytes per pair
     localparam BW    = $clog2(TOTAL + 1);
@@ -69,7 +69,7 @@ module fpga_top #(
         end
     end
 
-    // ---------- send one frame: A5 5A, then x_hi x_lo y_hi y_lo per pair ----------
+    // I'm still not sure since this was made with the HELP OF AI(i need to review it)
     reg  [BW-1:0] b = 0;                        // which byte of the frame
     wire [BW-1:0] bm2    = b - 2'd2;
     wire [AW-1:0] rd_idx = bm2[AW+1:2];         // which pair
@@ -95,7 +95,7 @@ module fpga_top #(
 
     reg  tx_start = 1'b0;
     wire tx_busy;
-    reg [1:0] step = 0;   // 0: wait for RAM read, 1: start byte, 2: wait busy, 3: wait done
+    reg [1:0] step = 0;   // 0 --> wait for RAM read, 1 --> start byte, 2 --> wait busy, 3 --> wait done
 
     always @(posedge clk) begin
         tx_start <= 1'b0;
@@ -115,7 +115,7 @@ module fpga_top #(
                     wr_idx <= wr_idx + 1'b1;
                 end
             end
-        end else begin  // SEND
+        end else begin  // IT WOULD SEND
             case (step)
                 2'd0: step <= 2'd1;
                 2'd1: begin tx_start <= 1'b1; step <= 2'd2; end
@@ -134,7 +134,7 @@ module fpga_top #(
         .tx(UART_RXD_OUT), .busy(tx_busy)
     );
 
-    // ---------- LEDs ----------
+    // LEDs 
     assign LED[1:0]  = sw;          // show which tones are on
     assign LED[14:2] = 13'd0;
     assign LED[15]   = state;       // lit while sending to the PC

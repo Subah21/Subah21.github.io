@@ -13,8 +13,8 @@ module fir_serial #(
     output reg  signed [15:0] out_data      // filtered sample
 );
 
-    // ---------------- storage ----------------
-    reg signed [15:0] coefs   [0:N-1];      // the 63 weights (read-only)
+    // storage 
+    reg signed [15:0] coefs   [0:N-1];      // the 63 weights ( it's a read-only)
     reg signed [15:0] samples [0:N-1];      // the last 63 input samples
 
     integer i;
@@ -24,7 +24,7 @@ module fir_serial #(
             samples[i] = 16'sd0;            // start with an empty history
     end
 
-    // ---------------- control registers ----------------
+    // control registers 
     localparam AW = $clog2(N);              // bits needed to count to N (6)
     reg [AW-1:0] wr_ptr;                    // where the next sample is written
     reg [AW-1:0] rd_ptr;                    // which sample is being multiplied
@@ -33,17 +33,17 @@ module fir_serial #(
     reg          done;                      // 1 for one clock after the last multiply
     reg signed [37:0] acc;                  // running sum (38 bits so it can't overflow)
 
-    // ---------------- the math ----------------
+    // the math for the FIR
     wire signed [31:0] product = samples[rd_ptr] * coefs[k];
-    wire signed [37:0] rounded = acc + 38'sd16384;      // add half before shifting = rounding
-    wire signed [22:0] shifted = rounded >>> 15;        // back to the Q1.15 scale
+    wire signed [37:0] rounded = acc + 38'sd16384;              // add half before shifting = rounding
+    wire signed [22:0] shifted = rounded >>> 15;                // back to the Q1.15 scale
     wire signed [15:0] clipped = (shifted >  23'sd32767) ?  16'sd32767 :
                                  (shifted < -23'sd32768) ? -16'sd32768 :
                                   shifted[15:0];
 
-    // ---------------- the state machine ----------------
+    // the state machine
     always @(posedge clk) begin
-        out_valid <= 1'b0;                  // default: no output this clock
+        out_valid <= 1'b0;                  // the default where no output this clock
         done      <= 1'b0;
 
         if (rst) begin
@@ -54,7 +54,7 @@ module fir_serial #(
             acc      <= 38'sd0;
             out_data <= 16'sd0;
         end else begin
-            // 1) A new sample arrives: store it and start the multiplies
+            // A new sample arrives so we store it and start the multiplies
             if (in_valid && !busy) begin
                 samples[wr_ptr] <= in_data;
                 rd_ptr <= wr_ptr;                               // begin at the newest sample
@@ -63,7 +63,7 @@ module fir_serial #(
                 acc    <= 38'sd0;
                 busy   <= 1'b1;
             end
-            // 2) One multiply-accumulate per clock, newest sample first
+            // One multiply-accumulate per clock, newest sample first
             else if (busy) begin
                 acc    <= acc + product;
                 rd_ptr <= (rd_ptr == 0) ? N-1 : rd_ptr - 1;     // step back in time
@@ -75,7 +75,7 @@ module fir_serial #(
                 end
             end
 
-            // 3) The clock after the last multiply: round, clip, output
+            // and lastly, the clock after the last multiply --> round, clip, output
             if (done) begin
                 out_data  <= clipped;
                 out_valid <= 1'b1;

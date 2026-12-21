@@ -1,4 +1,4 @@
-# Step 4: compare the filter's input and output.
+# we compare the filter's input and output.
 # Put output.txt (written by the Vivado simulation) next to this script first.
 import numpy as np
 import matplotlib.pyplot as plt

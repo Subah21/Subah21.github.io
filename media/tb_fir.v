@@ -1,4 +1,4 @@
-// tb_fir.v  (simulation only: never goes on the board)
+// tb_fir.v which is the simulation only. (it never goes on the board)
 // Feeds the test signal into fir_serial, checks every output against the
 // Python answer key, and saves the outputs to output.txt for plotting.
 `timescale 1ns / 1ps
@@ -7,7 +7,7 @@ module tb_fir;
 
     localparam NUM_SAMPLES = 1000;
 
-    // ---------------- fake clock and inputs ----------------
+    // fake clock and inputs
     reg clk = 1'b0;
     always #5 clk = ~clk;                   // flips every 5 ns -> 10 ns period = 100 MHz
 
@@ -17,14 +17,14 @@ module tb_fir;
     wire              out_valid;
     wire signed [15:0] out_data;
 
-    // ---------------- the design being tested ----------------
+    // the design being tested
     fir_serial dut (
         .clk(clk), .rst(rst),
         .in_valid(in_valid), .in_data(in_data),
         .out_valid(out_valid), .out_data(out_data)
     );
 
-    // ---------------- test data from Python ----------------
+    // test data from Python 
     reg [15:0] x_mem [0:NUM_SAMPLES-1];     // test input
     reg [15:0] y_exp [0:NUM_SAMPLES-1];     // correct answers
 
@@ -33,21 +33,20 @@ module tb_fir;
     integer errors = 0;
     integer fout;
 
-    // ---------------- check every output ----------------
+    // it checks every output
     always @(posedge clk) begin
         if (out_valid) begin
             $fdisplay(fout, "%0d", out_data);
             if (out_data !== $signed(y_exp[n_out])) begin
                 errors = errors + 1;
                 if (errors <= 10)
-                    $display("MISMATCH at sample %0d: got %0d, expected %0d",
-                             n_out, out_data, $signed(y_exp[n_out]));
+                    $display("MISMATCH at sample %0d: got %0d, expected %0d", n_out, out_data, $signed(y_exp[n_out]));
             end
             n_out = n_out + 1;
         end
     end
 
-    // ---------------- the test sequence ----------------
+    // the test sequence
     initial begin
         $readmemh("input.mem", x_mem);
         $readmemh("expected.mem", y_exp);
